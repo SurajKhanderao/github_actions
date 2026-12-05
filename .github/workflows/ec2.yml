@@ -2,9 +2,6 @@
 name: Terraform AWS Deployment
 
 on:
-  # push:
-  #   branches:
-  #     - main
   workflow_dispatch:
 
 permissions:
@@ -26,29 +23,29 @@ jobs:
           RESPONSE=$(curl -sS \
             -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com")
-      
+
           TOKEN=$(echo "$RESPONSE" | jq -r '.value')
-      
+
           if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then
             echo "Failed to obtain OIDC token"
             exit 1
           fi
-      
+
           export TOKEN
-      
+
           python3 - <<'PY'
           import os
           import json
           import base64
-      
+
           token = os.environ["TOKEN"]
           payload = token.split(".")[1]
           payload += "=" * (-len(payload) % 4)
-      
+
           claims = json.loads(
               base64.urlsafe_b64decode(payload)
           )
-      
+
           for key in ["sub", "aud", "repository",
                       "repository_owner", "ref"]:
               print(f"{key}: {claims.get(key)}")
@@ -69,12 +66,11 @@ jobs:
       - name: Terraform Init
         run: terraform init
 
-      - name: Terraform Init
+      - name: Terraform Validate
         run: terraform validate
 
       - name: Terraform Plan
         run: terraform plan
 
       - name: Terraform Apply
-        # if: github.ref == 'refs/heads/main'
         run: terraform apply -auto-approve
